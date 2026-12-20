@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>電信帝國 Telecom Empire</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" media="print" onload="this.media='all'">
+<style>
+:root{--bg:#070d18;--panel:#0e1729;--panel2:#13203a;--line:#22345c;--txt:#eaf1ff;--mut:#93a7c9;--acc:#2fb9ff;--acc2:#37e0a0;--warn:#ffb84d;--bad:#ff6b7a;--gold:#ffd166}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(1000px 600px at 80% -10%,#14305e 0%,var(--bg) 55%);color:var(--txt);font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;min-height:100vh}
+button{font-family:inherit;cursor:pointer}
+input,select{font-family:inherit}
+#app{max-width:1180px;margin:0 auto;padding:14px 14px 96px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 4px}
+.logo{display:flex;gap:12px;align-items:center}
+.logoMark{width:46px;height:46px;border-radius:13px;background:linear-gradient(145deg,var(--acc),#2563eb);display:grid;place-items:center;box-shadow:0 8px 24px rgba(47,185,255,.35)}
+.logo h1{font-size:1.35rem;letter-spacing:.04em}
+.logo small{color:var(--mut);display:block;font-size:.78rem;letter-spacing:.18em}
+.hud{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:.88rem}
+.chip b{color:var(--acc)}
+.speed{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.speed button{background:none;border:0;color:var(--mut);padding:8px 14px;font-size:.9rem}
+.speed button.on{background:var(--acc);color:#04263b;font-weight:700}
+nav{display:flex;gap:8px;margin:8px 0 14px;overflow-x:auto;padding-bottom:2px}
+nav button{flex:1;min-width:92px;background:var(--panel);color:var(--mut);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:1rem}
+nav button.on{background:linear-gradient(145deg,#173a6e,#10294f);color:#fff;border-color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.card{background:linear-gradient(165deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:16px}
+.card h3{font-size:.92rem;color:var(--mut);font-weight:600;letter-spacing:.08em;margin-bottom:8px}
+.big{font-size:1.7rem;font-weight:800}
+.sub{color:var(--mut);font-size:.86rem;margin-top:4px;line-height:1.5}
+.pos{color:var(--acc2)}.neg{color:var(--bad)}.warn{color:var(--warn)}
+.bar{height:9px;background:#0a1322;border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:99px;transition:width .5s}
+.btn{background:linear-gradient(145deg,var(--acc),#1d7fe0);color:#03263c;border:0;border-radius:12px;padding:10px 14px;font-weight:700;font-size:.94rem}
+.btn:disabled{opacity:.38;cursor:not-allowed}
+.btn.ghost{background:#16263f;color:var(--txt);border:1px solid var(--line)}
+.btn.small{padding:7px 10px;font-size:.85rem;border-radius:9px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.spread{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.region{margin-bottom:12px}
+.regionHead{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px}
+.regionHead h3{color:var(--txt);font-size:1.08rem;letter-spacing:0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin:10px 0}
+.stat{background:#0a1526;border:1px solid #1b2c4d;border-radius:12px;padding:9px}
+.stat small{color:var(--mut);display:block;font-size:.74rem}
+.stat b{font-size:1.02rem}
+label{display:block;color:var(--mut);font-size:.88rem;margin:14px 0 6px}
+input[type=range]{width:100%;accent-color:var(--acc);height:30px}
+select,input[type=text]{width:100%;background:#0a1526;color:var(--txt);border:1px solid var(--line);border-radius:11px;padding:11px;font-size:1rem}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+td,th{padding:9px 6px;border-bottom:1px solid #1b2c4d;text-align:right}
+td:first-child,th:first-child{text-align:left}
+th{color:var(--mut);font-weight:600}
+#log{max-height:300px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.logItem{background:#0a1526;border-left:3px solid var(--acc);border-radius:8px;padding:9px 11px;font-size:.9rem;line-height:1.5}
+.logItem.bad{border-color:var(--bad)}.logItem.good{border-color:var(--acc2)}.logItem.event{border-color:var(--gold)}
+.logItem small{color:var(--mut);display:block}
+.mapWrap{display:grid;grid-template-columns:300px 1fr;gap:14px}
+@media(max-width:760px){.mapWrap{grid-template-columns:1fr}.big{font-size:1.45rem}}
+.legend{display:flex;flex-direction:column;gap:9px}
+.legend div{display:flex;justify-content:space-between;background:#0a1526;border:1px solid #1b2c4d;border-radius:11px;padding:10px 12px}
+.dot{width:11px;height:11px;border-radius:50%;display:inline-block;margin-right:8px}
+.modal{position:fixed;inset:0;background:rgba(3,7,15,.82);display:none;place-items:center;z-index:50;padding:16px}
+.modal.show{display:grid}
+.modalCard{background:linear-gradient(165deg,#16294b,#0d1830);border:1px solid var(--acc);border-radius:22px;padding:24px;max-width:480px;width:100%;box-shadow:0 24px 70px rgba(0,0,0,.6)}
+.modalCard h2{margin-bottom:10px}
+.modalCard p{color:var(--mut);line-height:1.7;margin-bottom:16px}
+.swatches{display:flex;gap:10px;margin:8px 0 4px}
+.swatch{width:42px;height:42px;border-radius:12px;border:3px solid transparent}
+.swatch.on{border-color:#fff}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(80px);background:#12294d;border:1px solid var(--acc);color:#fff;padding:12px 20px;border-radius:999px;z-index:60;transition:transform .35s;max-width:92vw;text-align:center}
+.toast.show{transform:translateX(-50%)}
+footer{color:var(--mut);text-align:center;font-size:.8rem;padding:22px}
+.hidden{display:none!important}
+#twMap{height:400px;border-radius:14px;z-index:1;background:#0a1526}
+.mapLabel{background:rgba(7,17,34,.88);border:1px solid #2fb9ff;color:#fff;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:700;white-space:nowrap}
+.leaflet-container{font-family:inherit}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="logo">
+    <div class="logoMark" id="logoMark"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M12 20v-6"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M5.6 13.6a9 9 0 0 1 12.8 0"/><path d="M2.8 10.7a13 13 0 0 1 18.4 0"/><circle cx="12" cy="20" r="1" fill="#fff"/></svg></div>
+    <div><h1 id="carrierName">電信帝國</h1><small>TELECOM EMPIRE</small></div>
+  </div>
+  <div class="hud">
+    <span class="chip" id="dateChip">—</span>
+    <span class="chip">現金 <b id="cashChip">—</b></span>
+    <span class="chip">用戶 <b id="subsChip">—</b></span>
+    <button class="chip" id="soundBtn" onclick="toggleSound()" style="cursor:pointer;color:var(--txt)">音樂：關</button>
+    <div class="speed" id="speedBox">
+      <button data-speed="0">暫停</button><button data-speed="1" class="on">1x</button><button data-speed="4">4x</button>
+    </div>
+  </div>
+</header>
+<nav id="tabs">
+  <button data-tab="overview" class="on">總覽</button>
+  <button data-tab="network">網路建設</button>
+  <button data-tab="plans">方案行銷</button>
+  <button data-tab="finance">財務</button>
+</nav>
+<main id="view"></main>
+<footer>電信帝國 Telecom Empire · 單機模擬遊戲 · 進度自動存於瀏覽器</footer>
+</div>
+
+<div class="modal" id="startModal"><div class="modalCard">
+  <h2>創立你的電信公司</h2>
+  <p>你拿到一張全台電信執照與 NT$3 億創業資金。蓋基地台、訂方案、搶用戶，在中華、台哥大、遠傳的夾殺下活下來，目標是成為台灣第一大電信商。</p>
+  <label>公司名稱</label>
+  <input type="text" id="nameInput" maxlength="12" value="布丁電信">
+  <label>品牌色</label>
+  <div class="swatches" id="swatches"></div>
+  <div style="height:16px"></div>
+  <button class="btn" id="startBtn" style="width:100%">開始營運</button>
+  <div style="height:10px"></div>
+  <button class="btn ghost hidden" id="continueBtn" style="width:100%">繼續上次進度</button>
+</div></div>
+
+<div class="modal" id="eventModal"><div class="modalCard">
+  <h2 id="eventTitle"></h2><p id="eventBody"></p>
+  <div class="row" id="eventBtns"></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* ===== 模擬核心 ===== */
+const REGIONS=[
+ {id:'north',name:'北部',pop:9500000,color:'#2fb9ff',x:62,y:16},
+ {id:'central',name:'中部',pop:5800000,color:'#37e0a0',x:48,y:42},
+ {id:'south',name:'南部',pop:6400000,color:'#ffd166',x:42,y:72},
+ {id:'east',name:'東部',pop:1000000,color:'#ff8fab',x:72,y:55},
+ {id:'islands',name:'離島',pop:300000,color:'#b79cff',x:16,y:60},
+];
+const TOTAL_POP=REGIONS.reduce((a,r)=>a+r.pop,0);
+const TOWER_COST=8000000, TOWER_OPEX=340000, TOWER_CAP=9000;
+const COMPETITORS=[
+ {name:'中華電信',share:.36,price:699,color:'#7fb2ff'},
+ {name:'台灣大哥大',share:.27,price:649,color:'#ff9d5c'},
+ {name:'遠傳電信',share:.25,price:649,color:'#ff6b7a'},
+];
+function newState(name,color){
+ return {name,color,month:0,year:2027,mon:1,cash:300000000,subs:120000,
+  regions:REGIONS.map(r=>({id:r.id,towers:r.id==='north'?14:r.id==='central'||r.id==='south'?8:2,g5:false,subs:0})),
+  price:599,dataGB:50,marketing:6000000,quality:62,satisfaction:64,
+  comp:COMPETITORS.map(c=>({...c})),log:[],history:[],loan:0,eventCooldown:3,over:false,milestones:{}};
+}
+function regionDef(id){return REGIONS.find(r=>r.id===id)}
+function coverage(rs){const need=regionDef(rs.id).pop/160000;return Math.min(.995,1-Math.exp(-rs.towers/need))}
+function capacity(state){return state.regions.reduce((a,r)=>a+r.towers*TOWER_CAP*(r.g5?1.7:1),0)}
+function weightedCoverage(state){return state.regions.reduce((a,r)=>a+coverage(r)*regionDef(r.id).pop,0)/TOTAL_POP}
+function marketPrice(state){return state.comp.reduce((a,c)=>a+c.price*c.share,0)/state.comp.reduce((a,c)=>a+c.share,0)}
+function attractiveness(state){
+ const cov=weightedCoverage(state),mp=marketPrice(state);
+ const priceScore=Math.max(.25,Math.min(1.9,mp/state.price));
+ const dataScore=state.dataGB>=999?1.25:0.72+Math.min(.5,state.dataGB/130);
+ const g5share=state.regions.filter(r=>r.g5).length/state.regions.length;
+ return priceScore*dataScore*(0.35+cov)*(0.55+state.quality/130)*(1+g5share*.22);
+}
+function fmt(n){const s=n<0?'-':'';n=Math.abs(n);
+ if(n>=1e8)return s+'NT$'+(n/1e8).toFixed(2)+'億';
+ if(n>=1e4)return s+'NT$'+(n/1e4).toFixed(0)+'萬';
+ return s+'NT$'+Math.round(n).toLocaleString()}
+function fmtNum(n){if(n>=1e6)return (n/1e6).toFixed(2)+'M';if(n>=1e4)return (n/1e4).toFixed(1)+'萬';return Math.round(n).toLocaleString()}
+function tick(state,rng){
+ rng=rng||Math.random;
+ if(state.over)return null;
+ state.month++;state.mon++;if(state.mon>12){state.mon=1;state.year++}
+ const cov=weightedCoverage(state),cap=capacity(state),mp=marketPrice(state);
+ const congestion=Math.max(0,state.subs/cap-0.82);
+ state.quality=Math.max(18,Math.min(98,46+cov*46-congestion*95+(state.regions.some(r=>r.g5)?5:0)));
+ const priceGap=(state.price-mp)/mp;
+ let churn=0.019+Math.max(0,priceGap)*0.055-Math.max(0,-priceGap)*0.006+(62-state.quality)*0.00055;
+ churn=Math.max(.006,Math.min(.075,churn));
+ const lost=Math.round(state.subs*churn);
+ const attr=attractiveness(state);
+ const marketingReach=Math.sqrt(state.marketing/1000000)*15000;
+ let gained=Math.round((TOTAL_POP*0.00062*attr+marketingReach*attr)*(0.82+rng()*0.36));
+ const pool=TOTAL_POP*1.18;const room=Math.min(Math.max(0,cap*1.12-state.subs),Math.max(0,pool*0.96-state.subs));
+ gained=Math.min(gained,Math.max(0,room));
+ state.subs=Math.min(pool*0.96,Math.max(0,state.subs-lost+gained));
+ // 地區用戶依覆蓋與人口分配
+ const weights=state.regions.map(r=>coverage(r)*regionDef(r.id).pop);
+ const wsum=weights.reduce((a,b)=>a+b,0)||1;
+ state.regions.forEach((r,i)=>r.subs=Math.round(state.subs*weights[i]/wsum));
+ state.satisfaction=Math.max(5,Math.min(99,state.quality*.72+(state.price<=mp?18:8)+(state.dataGB>=999?8:state.dataGB/14)));
+ const revenue=state.subs*state.price*0.93;
+ const towerOpex=state.regions.reduce((a,r)=>a+r.towers*TOWER_OPEX*(r.g5?1.45:1),0);
+ const dataCost=state.dataGB>=999?150:state.dataGB>=100?70:state.dataGB>=50?25:0;
+ const baseOpex=32000000+state.subs*(335+dataCost);
+ const interest=state.loan*0.006;
+ const costs=towerOpex+baseOpex+state.marketing+interest;
+ const profit=revenue-costs;
+ state.cash+=profit;
+ state.history.push({label:state.year+'/'+state.mon,revenue,costs,profit,subs:state.subs,cash:state.cash});
+ if(state.history.length>36)state.history.shift();
+ // 競爭對手偶爾調價
+ if(rng()<0.16){const c=state.comp[Math.floor(rng()*state.comp.length)];const d=rng()<0.6?-50:50;c.price=Math.max(399,Math.min(999,c.price+d));
+  addLog(state,'event',c.name+(d<0?'降價':'漲價')+'，主力方案來到 NT$'+c.price+'。')}
+ if(state.cash<0&&state.loan<500000000){const amt=Math.min(200000000,500000000-state.loan);state.loan+=amt;state.cash+=amt;
+  addLog(state,'bad','現金不足，銀行緊急撥貸 '+fmt(amt)+'，貸款餘額 '+fmt(state.loan)+'。')}
+ if(state.cash<0){state.over=true;addLog(state,'bad','公司現金耗盡，董事會宣布停業。')}
+ const share=state.subs/(TOTAL_POP*1.18);
+ [[1000000,'用戶突破 100 萬！'],[3000000,'用戶突破 300 萬，站穩市場第四名！'],[6000000,'用戶突破 600 萬，逼近三大電信！'],[9000000,'用戶突破 900 萬，你是台灣第一大電信商！']]
+  .forEach(([n,msg])=>{if(state.subs>=n&&!state.milestones[n]){state.milestones[n]=1;addLog(state,'good',msg)}});
+ return {revenue,costs,profit,gained,lost,churn,share,cov,cap};
+}
+function addLog(state,kind,text){state.log.unshift({kind,text,when:state.year+'年'+state.mon+'月'});if(state.log.length>60)state.log.pop()}
+if(typeof module!=='undefined')module.exports={newState,tick,coverage,capacity,weightedCoverage,attractiveness,fmt,REGIONS};
+</script>
+<script>
+/* ===== UI ===== */
+let S=null,tab='overview',speed=1,timer=null,lastTick=null,map=null,mapEl=null,mapCenter=[23.8,120.95],mapZoom=7,followMode=false,focusRegion=null;
+const $=id=>document.getElementById(id);
+const COLORS=['#2fb9ff','#37e0a0','#ffd166','#ff8fab','#b79cff','#ff9d5c'];
+let pickedColor=COLORS[0];
+COLORS.forEach(c=>{const b=document.createElement('button');b.className='swatch'+(c===pickedColor?' on':'');b.style.background=c;
+ b.onclick=()=>{pickedColor=c;document.querySelectorAll('.swatch').forEach(x=>x.classList.remove('on'));b.classList.add('on')};$('swatches').appendChild(b)});
+const saved=localStorage.getItem('telecom-empire-save');
+if(saved)$('continueBtn').classList.remove('hidden');
+$('startBtn').onclick=()=>{S=newState($('nameInput').value.trim()||'布丁電信',pickedColor);
+ addLog(S,'good',S.name+'正式開台！全台覆蓋率 '+Math.round(weightedCoverage(S)*100)+'%，先把基地台蓋起來。');
+ $('startModal').classList.remove('show');save();render();startTimer()};
+$('continueBtn').onclick=()=>{try{S=JSON.parse(saved)}catch(e){S=newState('布丁電信',COLORS[0])}
+ $('startModal').classList.remove('show');render();startTimer()};
+$('startModal').classList.add('show');
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{sfx('click');tab=b.dataset.tab;
+ document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));render()});
+document.querySelectorAll('#speedBox button').forEach(b=>b.onclick=()=>{speed=+b.dataset.speed;
+ document.querySelectorAll('#speedBox button').forEach(x=>x.classList.toggle('on',x===b));startTimer()});
+function startTimer(){clearInterval(timer);if(speed>0&&S&&!S.over)timer=setInterval(step,speed===4?900:2600)}
+function save(){if(S)localStorage.setItem('telecom-empire-save',JSON.stringify(S))}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
+function step(){if(!S||S.over)return;lastTick=tick(S);maybeEvent();save();render();
+ if(S.over)showEvent('公司停業','現金耗盡，'+S.name+'走入歷史。你撐了 '+S.month+' 個月，最高用戶 '+fmtNum(S.subs)+'。重新開始再挑戰一次吧。',
+  [{label:'重新創立',fn:()=>{localStorage.removeItem('telecom-empire-save');location.reload()}}])}
+function maybeEvent(){if(!S||S.month<4||S.eventCooldown-->0)return;if(Math.random()>0.30)return;S.eventCooldown=4+Math.floor(Math.random()*4);
+ const evs=[
+  {t:'颱風登陸',b:'強颱掃過，東部與南部多座基地台受損，修復需 NT$1,200萬。不修的話該區覆蓋與品質會下滑。',
+   btns:[{label:'立刻修復（NT$1,200萬）',fn:()=>{S.cash-=12000000;addLog(S,'event','颱風災損修復完成。')}},{label:'先不修',fn:()=>{S.quality-=8;const r=S.regions.find(x=>x.id==='east');r.towers=Math.max(0,r.towers-2);addLog(S,'bad','颱風損壞東部基地台 2 座，未修復。')}}]},
+  {t:'跨年演唱會爆量',b:'台北跨年晚會人潮塞爆網路，臨時調度行動基地台需 NT$600萬，可換來口碑與新用戶。',
+   btns:[{label:'調度支援（NT$600萬）',fn:()=>{S.cash-=6000000;S.subs+=45000;S.satisfaction+=4;addLog(S,'good','跨年網路支援成功，新增 4.5 萬用戶。')}},{label:'放著不管',fn:()=>{S.satisfaction-=6;addLog(S,'bad','跨年網路塞車，客訴灌爆客服。')}}]},
+  {t:'頻譜標售',b:'NCC 釋出新頻段，標下需 NT$8,000萬，網路容量與品質永久提升。',
+   btns:[{label:'標下來（NT$8,000萬）',fn:()=>{if(S.cash<80000000){toast('現金不足');return}S.cash-=80000000;S.regions.forEach(r=>r.towers+=2);addLog(S,'good','標下新頻譜，各區容量提升。')}},{label:'放棄',fn:()=>addLog(S,'event','放棄頻譜標售。')}]},
+  {t:'網紅開箱推薦',b:'百萬訂閱 YouTuber 實測你家網速，影片爆紅，免費獲得大量曝光。',
+   btns:[{label:'太好了',fn:()=>{S.subs+=70000;addLog(S,'good','網紅推薦帶來 7 萬新用戶。')}}]},
+  {t:'基地台抗爭',b:'社區居民抗議基地台電磁波，要求遷移。花 NT$500萬溝通補償，或硬撐被罰款 NT$900萬。',
+   btns:[{label:'溝通補償（NT$500萬）',fn:()=>{S.cash-=5000000;addLog(S,'event','與社區達成協議，基地台保留。')}},{label:'硬撐',fn:()=>{S.cash-=9000000;S.satisfaction-=5;addLog(S,'bad','抗爭擴大，被主管機關罰款。')}}]},
+ ];
+ const ev=evs[Math.floor(Math.random()*evs.length)];showEvent(ev.t,ev.b,ev.btns)}
+function showEvent(title,body,btns){sfx('event');$('eventTitle').textContent=title;$('eventBody').textContent=body;
+ const box=$('eventBtns');box.innerHTML='';
+ btns.forEach(b=>{const btn=document.createElement('button');btn.className='btn';btn.textContent=b.label;
+  btn.onclick=()=>{$('eventModal').classList.remove('show');b.fn();save();render()};box.appendChild(btn)});
+ $('eventModal').classList.add('show')}
+function pct(n){return Math.round(n*100)+'%'}
+function render(){if(!S)return;
+ $('carrierName').textContent=S.name;
+ $('logoMark').style.background='linear-gradient(145deg,'+S.color+',#2563eb)';
+ $('dateChip').textContent=S.year+'年'+S.mon+'月';
+ $('cashChip').textContent=fmt(S.cash);$('cashChip').style.color=S.cash<50000000?'var(--bad)':'var(--acc)';
+ $('subsChip').textContent=fmtNum(S.subs);
+ ({overview:vOverview,network:vNetwork,plans:vPlans,finance:vFinance})[tab]();if(tab==='overview')setTimeout(initMap,30)}
+const REGION_LATLNG={north:[25.05,121.55],central:[24.15,120.7],south:[22.95,120.25],east:[23.9,121.55],islands:[23.57,119.57]};
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function vOverview(){
+ const pool=TOTAL_POP*1.18,share=Math.min(.96,S.subs/pool);
+ const baseSum=S.comp.reduce((a,c)=>a+c.share,0)||1;
+ const scale=Math.min(1,Math.max(0,1-share)/baseSum);
+ const towers=S.regions.reduce((a,r)=>a+r.towers,0);
+ const profit=lastTick?lastTick.profit:null;
+ const stats=
+  card('用戶', '<div class="big">'+fmtNum(S.subs)+'</div><div class="sub">市佔率 '+(share*100).toFixed(1)+'% · 目標 900 萬</div><div class="bar"><i style="width:'+Math.min(100,S.subs/9000000*100)+'%"></i></div>')+
+  card('現金', '<div class="big">'+fmt(S.cash)+'</div><div class="sub">上月損益 '+(profit===null?'—':'<span class="'+(profit>=0?'pos':'neg')+'">'+fmt(profit)+'</span>')+(S.loan?' · 貸款 '+fmt(S.loan):'')+'</div>')+
+  card('全台覆蓋率', '<div class="big">'+pct(weightedCoverage(S))+'</div><div class="sub">網路品質 '+Math.round(S.quality)+' · 用戶滿意度 '+Math.round(S.satisfaction)+'</div>')+
+  card('基地台', '<div class="big">'+towers.toLocaleString()+' 座</div><div class="sub">總容量 '+fmtNum(capacity(S))+' 用戶 · 5G 區域 '+S.regions.filter(r=>r.g5).length+' / '+S.regions.length+'</div>');
+ const legend='<div><span><span class="dot" style="background:'+S.color+'"></span>'+escapeHtml(S.name)+'（你）</span><b>'+(share*100).toFixed(1)+'%</b></div>'+
+  S.comp.map(c=>'<div><span><span class="dot" style="background:'+c.color+'"></span>'+escapeHtml(c.name)+'</span><b>'+(c.share*scale*100).toFixed(1)+'%</b></div>').join('')+
+  '<div class="sub">市佔率以全台門號總量計算，你成長時三大電信會等比縮小，合計不會超過 100%。</div>';
+ const log=S.log.length?S.log.slice(0,12).map(l=>'<div class="logItem '+l.kind+'"><small>'+escapeHtml(l.when)+'</small>'+escapeHtml(l.text)+'</div>').join(''):'<div class="sub">尚無紀錄</div>';
+ const ovStats=document.getElementById('ovStats');
+ if(ovStats&&document.getElementById('twMap')){
+  ovStats.innerHTML=stats;
+  document.getElementById('ovLegend').innerHTML=legend;
+  document.getElementById('ovLog').innerHTML=log;
+  const fb=document.getElementById('followBtn');
+  if(fb){fb.textContent=followMode?'跟隨中：點此停止':'即時跟隨建設';fb.className='btn small '+(followMode?'':'ghost')}
+  return;
+ }
+ $('view').innerHTML='<div class="grid" id="ovStats" style="margin-bottom:12px">'+stats+'</div>'+
+  '<div class="mapWrap"><div class="card"><h3>市佔率</h3><div class="legend" id="ovLegend">'+legend+'</div></div>'+
+  '<div class="card"><h3>台灣覆蓋地圖</h3>'+taiwanMap()+'</div></div>'+
+  '<div style="height:12px"></div><div class="card"><h3>營運紀錄</h3><div id="log"><div id="ovLog" style="display:flex;flex-direction:column;gap:8px">'+log+'</div></div></div>';
+}
+function taiwanMap(){
+ return '<div id="twMap"></div><div class="row" style="margin-top:10px">'+
+ '<button class="btn small '+(followMode?'':'ghost')+'" id="followBtn" onclick="toggleFollow()">'+(followMode?'跟隨中：點此停止':'即時跟隨建設')+'</button>'+
+ REGIONS.map(r=>'<button class="btn small ghost" onclick="flyRegion(\''+r.id+'\')">'+r.name+'</button>').join('')+
+ '<button class="btn small ghost" onclick="flyRegion(null)">全台</button></div>'+
+ '<div class="sub" style="margin-top:8px">真實地圖圖磚（OpenStreetMap / CARTO），圓圈大小與亮度代表覆蓋率；開啟跟隨後，蓋基地台或升級 5G 時地圖會自動飛過去。</div>'}
+let leafletLoading=false;
+function initMap(){const el=document.getElementById('twMap');if(!el)return;
+ if(map&&mapEl===el){
+  if(focusRegion&&REGION_LATLNG[focusRegion]){map.flyTo(REGION_LATLNG[focusRegion],9,{duration:1.4});focusRegion=null}
+  return;
+ }
+ if(typeof L==='undefined'){el.innerHTML='<div style="padding:28px;text-align:center;color:var(--mut)">地圖載入中…若一直沒出現，可能是網路擋住地圖圖磚，遊戲其他功能不受影響。</div>';
+  if(!leafletLoading){leafletLoading=true;const sc=document.createElement('script');
+   sc.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+   sc.onload=()=>initMap();
+   sc.onerror=()=>{const e2=document.getElementById('twMap');if(e2)e2.innerHTML='<div style="padding:28px;text-align:center;color:var(--warn)">地圖圖磚載入失敗（網路或瀏覽器擋住外部資源）。遊戲照常可玩，部署到 GitHub Pages 後地圖就能正常顯示。</div>'};
+   document.head.appendChild(sc)}
+  return}
+ if(map){map.remove();map=null}
+ mapEl=el;
+ map=L.map(el,{scrollWheelZoom:false,attributionControl:true}).setView(mapCenter,mapZoom);
+ L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:18,attribution:'&copy; OpenStreetMap &copy; CARTO'}).addTo(map);
+ S.regions.forEach(rs=>{const d=regionDef(rs.id),cov=coverage(rs),ll=REGION_LATLNG[rs.id];
+  L.circle(ll,{radius:18000+cov*52000,color:d.color,weight:2,fillColor:d.color,fillOpacity:0.12+cov*0.38}).addTo(map);
+  L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="mapLabel">'+d.name+' '+pct(cov)+(rs.g5?' 5G':'')+'</div>',iconSize:[86,24],iconAnchor:[43,12]})}).addTo(map)
+   .on('click',()=>flyRegion(rs.id))});
+ map.on('moveend',()=>{if(map){mapCenter=[map.getCenter().lat,map.getCenter().lng];mapZoom=map.getZoom()}});
+ if(focusRegion&&REGION_LATLNG[focusRegion]){map.flyTo(REGION_LATLNG[focusRegion],9,{duration:1.4});focusRegion=null}}
+function flyRegion(id){if(!map)return;
+ if(!id){map.flyTo([23.8,120.95],7,{duration:1.2});return}
+ map.flyTo(REGION_LATLNG[id],9,{duration:1.4})}
+function toggleFollow(){followMode=!followMode;toast(followMode?'即時跟隨開啟：建設時地圖自動飛過去':'即時跟隨關閉');render()}
+function card(t,inner){return '<div class="card"><h3>'+t+'</h3>'+inner+'</div>'}
+function vNetwork(){$('view').innerHTML='<div class="card" style="margin-bottom:12px"><div class="spread"><div><h3 style="color:var(--txt);font-size:1.05rem">基地台建設</h3><div class="sub">每座 '+fmt(TOWER_COST)+'，每月維護 '+fmt(TOWER_OPEX)+'，容量 '+fmtNum(TOWER_CAP)+' 用戶。5G 升級容量 x1.7、維護費 +45%。</div></div><span class="chip">現金 <b>'+fmt(S.cash)+'</b></span></div></div>'+
+ S.regions.map(rs=>{const d=regionDef(rs.id),cov=coverage(rs);
+  return '<div class="card region"><div class="regionHead"><h3><span class="dot" style="background:'+d.color+'"></span>'+d.name+(rs.g5?' <span class="pos">5G</span>':' <span class="sub">4G</span>')+'</h3><span class="sub">人口 '+fmtNum(d.pop)+'</span></div>'+
+  '<div class="bar"><i style="width:'+cov*100+'%"></i></div>'+
+  '<div class="stats"><div class="stat"><small>覆蓋率</small><b>'+pct(cov)+'</b></div>'+
+  '<div class="stat"><small>基地台</small><b>'+rs.towers+' 座</b></div>'+
+  '<div class="stat"><small>地區用戶</small><b>'+fmtNum(rs.subs)+'</b></div>'+
+  '<div class="stat"><small>容量</small><b>'+fmtNum(rs.towers*TOWER_CAP*(rs.g5?1.7:1))+'</b></div></div>'+
+  '<div class="row"><button class="btn small" onclick="build(\''+rs.id+'\',1)" '+(S.cash<TOWER_COST?'disabled':'')+'>蓋 1 座</button>'+
+  '<button class="btn small ghost" onclick="build(\''+rs.id+'\',5)" '+(S.cash<TOWER_COST*5?'disabled':'')+'>蓋 5 座</button>'+
+  '<button class="btn small ghost" onclick="build(\''+rs.id+'\',10)" '+(S.cash<TOWER_COST*10?'disabled':'')+'>蓋 10 座</button>'+
+  (rs.g5?'':'<button class="btn small" style="background:linear-gradient(145deg,#37e0a0,#1da873)" onclick="upgrade5g(\''+rs.id+'\')" '+(S.cash<60000000?'disabled':'')+'>升級 5G（NT$6,000萬）</button>')+
+  '</div></div>'}).join('')}
+function build(id,n){const cost=TOWER_COST*n;if(S.cash<cost)return;S.cash-=cost;
+ const r=S.regions.find(x=>x.id===id);r.towers+=n;
+ if(followMode)focusRegion=id;sfx('build');addLog(S,'',regionDef(id).name+'新增基地台 '+n+' 座，覆蓋率來到 '+pct(coverage(r))+'。');save();render()}
+function upgrade5g(id){if(S.cash<60000000)return;S.cash-=60000000;
+ const r=S.regions.find(x=>x.id===id);r.g5=true;
+ if(followMode)focusRegion=id;addLog(S,'good',regionDef(id).name+'正式開通 5G！');sfx('upgrade');toast(regionDef(id).name+' 5G 開通');save();render()}
+function vPlans(){const mp=marketPrice(S);
+ $('view').innerHTML='<div class="grid"><div class="card"><h3>主力方案</h3>'+
+ '<label>月租費 NT$<b id="priceVal">'+S.price+'</b>（市場均價 NT$'+Math.round(mp)+'）</label>'+
+ '<input type="range" min="299" max="1299" step="50" value="'+S.price+'" oninput="setPrice(this.value)">'+
+ '<label>每月流量</label><select onchange="setData(this.value)">'+
+ [20,50,100,999].map(g=>'<option value="'+g+'"'+(S.dataGB===g?' selected':'')+'>'+(g===999?'吃到飽':g+'GB')+'</option>').join('')+'</select>'+
+ '<div class="sub" style="margin-top:12px">降價與吃到飽能搶用戶，但每位用戶營收下降。價格高於市場太多，流失率會飆升。</div></div>'+
+ '<div class="card"><h3>行銷預算</h3>'+
+ '<label>每月行銷費 <b id="mktVal">'+fmt(S.marketing)+'</b></label>'+
+ '<input type="range" min="0" max="40000000" step="1000000" value="'+S.marketing+'" oninput="setMarketing(this.value)">'+
+ '<div class="sub">廣告、門市促銷、攜碼優惠。花越多新用戶越多，但邊際效益遞減，覆蓋太差時廣告也救不了。</div>'+
+ '<div class="stats" style="margin-top:14px"><div class="stat"><small>吸引力指數</small><b>'+attractiveness(S).toFixed(2)+'</b></div>'+
+ '<div class="stat"><small>預估月流失</small><b>'+(lastTick?(lastTick.churn*100).toFixed(1)+'%':'—')+'</b></div>'+
+ '<div class="stat"><small>上月新增</small><b>'+(lastTick?fmtNum(lastTick.gained):'—')+'</b></div>'+
+ '<div class="stat"><small>上月流失</small><b>'+(lastTick?fmtNum(lastTick.lost):'—')+'</b></div></div></div></div>'}
+function setPrice(v){S.price=+v;$('priceVal').textContent=v;save()}
+function setData(v){S.dataGB=+v;save();render()}
+function setMarketing(v){S.marketing=+v;$('mktVal').textContent=fmt(+v);save()}
+function vFinance(){const rows=S.history.slice(-12).reverse().map(h=>'<tr><td>'+h.label+'</td><td>'+fmt(h.revenue)+'</td><td>'+fmt(h.costs)+'</td><td class="'+(h.profit>=0?'pos':'neg')+'">'+fmt(h.profit)+'</td><td>'+fmtNum(h.subs)+'</td></tr>').join('');
+ $('view').innerHTML='<div class="grid">'+
+ card('現金','<div class="big">'+fmt(S.cash)+'</div><div class="sub">貸款餘額 '+fmt(S.loan)+'（月息 0.6%）</div>')+
+ card('用戶價值','<div class="big">NT$'+S.price+'</div><div class="sub">每位用戶月租 · ARPU 約 NT$'+Math.round(S.price*.93)+'</div>')+
+ '<div class="card"><h3>資金調度</h3><div class="row"><button class="btn small" onclick="borrow()">借款 NT$1億</button>'+
+ '<button class="btn small ghost" onclick="repay()" '+(S.loan<=0||S.cash<10000000?'disabled':'')+'>還款 NT$1,000萬</button></div>'+
+ '<div class="sub" style="margin-top:10px">貸款上限 NT$5 億。蓋基地台缺錢時先借，但利息會吃掉利潤。</div></div></div>'+
+ '<div style="height:12px"></div><div class="card"><h3>近 12 個月損益</h3>'+
+ (rows?'<table><tr><th>月份</th><th>營收</th><th>成本</th><th>損益</th><th>用戶</th></tr>'+rows+'</table>':'<div class="sub">尚無結算紀錄</div>')+'</div>'+
+ '<div style="height:12px"></div><div class="card"><h3>存檔</h3><div class="row"><button class="btn small ghost" onclick="exportSave()">匯出存檔</button>'+
+ '<button class="btn small ghost" onclick="if(confirm(\'確定要刪除進度重新開始？\')){localStorage.removeItem(\'telecom-empire-save\');location.reload()}">刪除進度</button></div></div>'}
+function borrow(){sfx('cash');if(S.loan>=500000000){toast('已達貸款上限');return}S.loan+=100000000;S.cash+=100000000;addLog(S,'event','向銀行借款 NT$1 億。');save();render()}
+function repay(){const amt=Math.min(10000000,S.loan,S.cash);S.loan-=amt;S.cash-=amt;save();render()}
+
+/* ===== 音效與音樂（WebAudio 合成，無外部檔案） ===== */
+let audioCtx=null,masterGain=null,musicTimer=null,soundOn=false,noteStep=0;
+function ensureAudio(){if(audioCtx)return true;
+ try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  masterGain=audioCtx.createGain();masterGain.gain.value=0.5;masterGain.connect(audioCtx.destination);return true}
+ catch(e){return false}}
+function tone(freq,dur,type,vol,when){if(!soundOn||!audioCtx)return;
+ const t=audioCtx.currentTime+(when||0),o=audioCtx.createOscillator(),g=audioCtx.createGain();
+ o.type=type||'sine';o.frequency.value=freq;
+ g.gain.setValueAtTime(vol||0.12,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+ o.connect(g);g.connect(masterGain);o.start(t);o.stop(t+dur+0.02)}
+function sfx(name){if(!soundOn)return;
+ if(name==='build'){tone(520,.12,'triangle',.14);tone(780,.16,'triangle',.14,.08)}
+ else if(name==='upgrade'){[523,659,784,1046].forEach((f,i)=>tone(f,.18,'triangle',.13,i*.09))}
+ else if(name==='cash'){tone(988,.09,'square',.05);tone(1318,.22,'square',.05,.07)}
+ else if(name==='event'){tone(392,.2,'sine',.14);tone(392,.2,'sine',.14,.24)}
+ else if(name==='bad'){tone(220,.3,'sawtooth',.06);tone(185,.4,'sawtooth',.06,.16)}
+ else if(name==='click'){tone(660,.06,'triangle',.07)}}
+const CHORDS=[[261.6,329.6,392],[220,261.6,329.6],[174.6,220,261.6],[196,246.9,293.7]];
+function musicStep(){if(!soundOn)return;
+ const bar=Math.floor(noteStep/8)%4,chord=CHORDS[bar],pos=noteStep%8;
+ if(pos===0)tone(chord[0]/2,1.6,'sine',.10);
+ if(pos%2===0)tone(chord[(pos/2)%3]*2,.42,'triangle',.045);
+ if(pos===6)tone(chord[2]*2,.3,'sine',.035);
+ noteStep++}
+function toggleSound(){soundOn=!soundOn;
+ if(soundOn){if(!ensureAudio()){soundOn=false;toast('這個瀏覽器不支援音效');return}
+  audioCtx.resume();musicTimer=setInterval(musicStep,270);sfx('upgrade')}
+ else{clearInterval(musicTimer)}
+ $('soundBtn').textContent='音樂：'+(soundOn?'開':'關');
+ localStorage.setItem('telecom-sound',soundOn?'1':'0')}
+
+function exportSave(){const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download='telecom-empire-save.json';a.click()}
+</script>
+</body>
+</html>
